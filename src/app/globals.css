@@ -1,6 +1,27 @@
 @import "tailwindcss";
 
-:root { --paper: #f1f8f2; --ink: #202b24; --forest: #0f5200; --gold: #d6ad2e; --muted: #536255; --accent: #6e238e; --line: #d6e5d8; --soft: #f7f0db; }
+:root {
+  color-scheme: light;
+  --paper: #f1f8f2;
+  --surface: #ffffff;
+  --surface-soft: #f7f0db;
+  --ink: #202b24;
+  --forest: #0f5200;
+  --forest-deep: #0b3b08;
+  --gold: #d6ad2e;
+  --gold-soft: #f2d879;
+  --muted: #536255;
+  --accent: #6e238e;
+  --line: #d6e5d8;
+  --line-strong: #b8cdbb;
+  --focus-ring: #8a5b00;
+  --shadow-card: 0 16px 44px rgb(20 43 26 / 9%);
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --content-width: 1240px;
+  --page-gutter: clamp(20px, 6.2vw, 96px);
+}
 
 @theme inline {
   --color-background: var(--paper);
@@ -11,7 +32,16 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
-a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+button, input, select, textarea { font: inherit; }
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: .65; }
+img { max-width: 100%; }
+@media (prefers-contrast: more) {
+  :root { --muted: #344238; --line: #899b8b; }
+}
 ::selection { background: var(--gold); color: var(--ink); }
 .campus-note { min-height: 36px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; padding: 6px 16px; background: var(--forest); color: var(--paper); font-size: 11px; }
 .campus-note a { margin-left: 8px; color: var(--gold); font-weight: 600; }
