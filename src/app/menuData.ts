@@ -5,6 +5,8 @@ export type MenuItem = {
   children?: MenuItem[];
 };
 
+// Keep this navigation aligned with real routes. Items without a destination
+// remain visible as disabled placeholders until the corresponding page exists.
 export const menuItems: MenuItem[] = [
   {
     label: "About",
@@ -12,42 +14,42 @@ export const menuItems: MenuItem[] = [
       { label: "History", href: "/history" },
       { label: "Affirmation of Faith", href: "/affirmation-of-faith" },
       { label: "Philosophy", href: "/philosophy" },
-      { label: "Core Values", href: "/core-values" },
-      { label: "Leadership", href: "/leadership" },
-      { label: "Faculty", href: "/faculty-landing-page" },
-      { label: "News", href: "/news" },
-      { label: "Visit Campus", href: "/visit-campus" },
+      { label: "Core Values" },
+      { label: "Leadership" },
+      { label: "Faculty" },
+      { label: "News" },
+      { label: "Visit Campus" },
     ],
   },
   {
     label: "Academics",
     children: [
-      { label: "Explore Degrees", href: "/explore-degrees" },
-      { label: "Catalogue", href: "/catalogue" },
-      { label: "2025 Graduation", href: "/nbts-126th-graduation-ceremony" },
-      { label: "Sandwich Timetable", external: true },
-      { label: "Our Faculties", href: "/our-faculties" },
-      { label: "Academic Calendar", external: true },
-      { label: "Accreditation and Affiliation", href: "/accreditation-and-affliation" },
-      { label: "Academic Transcript", href: "/transcript" },
+      { label: "Explore Degrees" },
+      { label: "Catalogue" },
+      { label: "Graduation Archive" },
+      { label: "Sandwich Timetable" },
+      { label: "Our Faculties" },
+      { label: "Academic Calendar" },
+      { label: "Accreditation and Affiliation" },
+      { label: "Academic Transcript" },
     ],
   },
   { label: "Admissions", href: "/admissions" },
   {
     label: "Students",
     children: [
-      { label: "Library", href: "/library" },
-      { label: "Student Portal", href: "/tportal" },
-      { label: "Women Training Centre", href: "/women-training-centre-2" },
-      { label: "Student Handbook", external: true },
-      { label: "Download Help Video", external: true },
-      { label: "Previous Registration", external: true },
+      { label: "Library" },
+      { label: "Student Portal" },
+      { label: "Women Training Centre" },
+      { label: "Student Handbook" },
+      { label: "Download Help Video" },
+      { label: "Previous Registration" },
     ],
   },
   {
     label: "News",
-    children: [{ label: "Newsletter", href: "/newsletter" }],
+    children: [{ label: "Newsletter" }],
   },
-  { label: "Distance Learning", href: "/distance-learning-centre" },
-  { label: "Give", href: "/support" },
+  { label: "Distance Learning Centre" },
+  { label: "Give" },
 ];
