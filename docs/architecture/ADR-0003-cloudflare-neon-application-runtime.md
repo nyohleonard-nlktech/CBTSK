@@ -16,11 +16,11 @@ Cloudflare currently recommends vinext as its default path for Next.js on Worker
 2. Remove static-only export as part of a separately tested runtime migration.
 3. Run a non-destructive vinext compatibility spike and an OpenNext compatibility spike on isolated branches/previews. Compare successful build, App Router/dynamic route behavior, assets, server route handling, required Node APIs and Neon driver compatibility.
 4. Select the adapter that passes the real application compatibility gates with the least migration risk; do not treat vendor recommendation alone as proof of compatibility.
-4. Do not deploy a production Worker or change the production hostname as part of the compatibility spike.
-5. Use server-only database access to Neon. Browser components must call authenticated server routes/actions; no Neon connection string or privileged key may be exposed through `NEXT_PUBLIC_*`.
-6. Validate Neon Auth session tokens server-side using the branch's JWKS endpoint and enforce trusted origins. Derive the user identity from the verified session, then resolve application roles from the database.
-7. Use private object storage for application documents and signed, short-lived object operations. Documents remain quarantined until a trusted scan/review workflow marks them safe.
-8. Use a transactional email outbox. Application submission and decision transactions enqueue notification events; delivery happens asynchronously with retries and idempotency. Email-provider setup is a later configuration task and must not block the core transaction.
+5. Do not deploy a production Worker or change the production hostname as part of the compatibility spike.
+6. Use server-only database access to Neon. Browser components must call authenticated server routes/actions; no Neon connection string or privileged key may be exposed through `NEXT_PUBLIC_*`.
+7. Validate Neon Auth session tokens server-side using the branch's JWKS endpoint and enforce trusted origins. Derive the user identity from the verified session, then resolve application roles from the database.
+8. Use private object storage for application documents and signed, short-lived object operations. Documents remain quarantined until a trusted scan/review workflow marks them safe.
+9. Use a transactional email outbox. Application submission and decision transactions enqueue notification events; delivery happens asynchronously with retries and idempotency. Email-provider setup is a later configuration task and must not block the core transaction.
 
 ## Adapter selection
 
@@ -36,7 +36,7 @@ Cloudflare recommends vinext for Next.js on Workers, while documenting OpenNext 
 
 ## Verification gates
 
-- OpenNext build succeeds on the repository's locked Next.js version.
+- The selected adapter builds successfully on the repository's locked Next.js version; both adapters have recorded compatibility results.
 - Worker preview starts and serves the public site and applicant route correctly.
 - A protected server route rejects missing, expired and invalid sessions.
 - A Neon integration test creates and reads a test application using the verified session subject.
