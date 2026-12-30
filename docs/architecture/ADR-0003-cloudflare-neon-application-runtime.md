@@ -8,22 +8,23 @@
 
 CBTSK currently uses Next.js 16.4.5 with `output: "export"`. Its applicant and registrar experiences call Supabase directly from browser components. The target platform is Cloudflare Workers with Neon PostgreSQL and Neon Auth. Admissions requires authenticated server-side database access, authorization, transactions, private document access and durable notification processing. A static export cannot provide those server capabilities.
 
-Cloudflare's current guidance recommends vinext for new Next.js projects, but identifies vinext as beta and recommends running its compatibility checks before production migration. Cloudflare's OpenNext adapter documents support for Next.js 16 and the Next.js App Router, route handlers, SSR and server actions. The OpenNext adapter is the lower-risk migration candidate for this existing Next.js application, pending a real build and runtime test.
+Cloudflare currently recommends vinext as its default path for Next.js on Workers. Its OpenNext documentation remains available for maintaining existing Next.js applications and lists support for Next.js 16, App Router, route handlers, SSR and server actions. Because CBTSK is an existing Next.js application with substantial custom portal code, the migration must compare both paths through a compatibility spike rather than assume either adapter is production-ready for this codebase.
 
 ## Decision
 
 1. Keep the existing Next.js application and App Router; do not rewrite the portal as a separate application.
 2. Remove static-only export as part of a separately tested runtime migration.
-3. Evaluate `@opennextjs/cloudflare` against the existing application on an isolated feature branch and Cloudflare preview Worker. Require a successful build and smoke tests for public routes, dynamic routes, assets and a server route before proceeding.
+3. Run a non-destructive vinext compatibility spike and an OpenNext compatibility spike on isolated branches/previews. Compare successful build, App Router/dynamic route behavior, assets, server route handling, required Node APIs and Neon driver compatibility.
+4. Select the adapter that passes the real application compatibility gates with the least migration risk; do not treat vendor recommendation alone as proof of compatibility.
 4. Do not deploy a production Worker or change the production hostname as part of the compatibility spike.
 5. Use server-only database access to Neon. Browser components must call authenticated server routes/actions; no Neon connection string or privileged key may be exposed through `NEXT_PUBLIC_*`.
 6. Validate Neon Auth session tokens server-side using the branch's JWKS endpoint and enforce trusted origins. Derive the user identity from the verified session, then resolve application roles from the database.
 7. Use private object storage for application documents and signed, short-lived object operations. Documents remain quarantined until a trusted scan/review workflow marks them safe.
 8. Use a transactional email outbox. Application submission and decision transactions enqueue notification events; delivery happens asynchronously with retries and idempotency. Email-provider setup is a later configuration task and must not block the core transaction.
 
-## Why not vinext immediately?
+## Adapter selection
 
-vinext is Cloudflare's recommended direction for new Next.js projects, but the published guidance still calls it beta and requires compatibility checks before production adoption. CBTSK is an existing Next.js 16 application with a substantial portal and complex client components. OpenNext documents support for Next.js 16 and offers a lower-risk compatibility path. Re-evaluate vinext after the application is migrated and tested, or if OpenNext fails a required compatibility check.
+Cloudflare recommends vinext for Next.js on Workers, while documenting OpenNext as a path for existing OpenNext applications. OpenNext documents Next.js 16 support and its App Router, Route Handlers, SSR and Server Actions. The project should test both options against CBTSK's actual routes and dependencies before selecting one. No adapter is approved for production until its compatibility spike and deployed smoke tests pass.
 
 ## Consequences
 
