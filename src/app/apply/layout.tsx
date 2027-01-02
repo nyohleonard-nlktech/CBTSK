@@ -1,5 +1,10 @@
-import "./portal.css";
+import type { Metadata } from "next";
 
-export default function ApplyLayout({ children }: LayoutProps<"/apply">) {
-  return <div className="portal min-h-screen">{children}</div>;
+export const metadata: Metadata = {
+  title: { default: "Apply", template: "%s | CBTS application" },
+  robots: { index: false },
+};
+
+export default function ApplyLayout({ children }: { children: React.ReactNode }) {
+  return children;
 }

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import AdminApplicationsClient from "./AdminApplicationsClient";
+import { Loading } from "@/features/session/session";
+import { ApplicationsPage } from "@/features/staff/applications-page";
 
-export default function AdminApplicationsPage() {
-  return <Suspense fallback={<p className="p-8 text-center text-sm">Loading application records…</p>}>
-    <AdminApplicationsClient />
-  </Suspense>;
+export const metadata: Metadata = { title: "Applications" };
+
+export default function Page() {
+  // The filters live in the address, which is known only in the browser.
+  return <Suspense fallback={<Loading />}><ApplicationsPage /></Suspense>;
 }

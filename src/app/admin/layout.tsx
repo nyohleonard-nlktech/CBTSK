@@ -1,5 +1,9 @@
-import "../apply/portal.css";
+import type { Metadata } from "next";
+import { RequireSession } from "@/features/session/session";
+import { StaffShell } from "@/features/staff/staff-shell";
 
-export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <div className="portal min-h-screen">{children}</div>;
+export const metadata: Metadata = { title: { default: "Staff", template: "%s | CBTS staff" }, robots: { index: false } };
+
+export default function StaffLayout({ children }: { children: React.ReactNode }) {
+  return <RequireSession><StaffShell>{children}</StaffShell></RequireSession>;
 }

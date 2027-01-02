@@ -1,77 +1,122 @@
-# CBTS Admissions Portal
+# The portal: admissions and student management
 
-## Hosting and architecture decision
+## How an application moves
 
-The existing site remains a Next.js static export on Cloudflare. The portal UI therefore uses a Supabase browser session and client components. Static export cannot execute Next.js middleware, server components with per-request cookies, route handlers, or server actions. Sensitive work must use Supabase RLS, Postgres functions, and Supabase Edge Functions. Do not treat the browser as a trusted server. If per-request Next.js protection or server-rendered portal pages become a hard requirement, migrate Cloudflare to an OpenNext Workers deployment before enabling real applications.
+```
+In progress ──submit──> Submitted ──> Under review ──> Admitted ──> Enrolled as student
+                            │              │      ├──> Waiting list
+Needs changes <─────────────┴── returned ──┘      └──> Not admitted
+     └──submit again──> Submitted
+```
 
-The selected Supabase region is **West EU (Paris), `eu-west-3`**, which is the closest listed Supabase region to Cameroon in the current regions list. Recheck availability in the Supabase project-creation UI.
+1. Staff open an **intake**. People can apply only while one is open.
+2. The applicant creates an account, confirms the email with a 6-digit code and fills in 12 sections. Drafts save while they type.
+3. The database checks each finished section again (`complete_application_step`).
+4. `application_blockers` lists what is still missing. The applicant sees that list, and `submit_application` refuses until it is empty, so the screen and the rule cannot disagree.
+5. Staff review documents and recommendations, record the exam, decide, and enrol. The allowed moves are in `allowed_status_changes`.
 
-## Environment
+The admission rules are in one file, in reading order: `database/migrations/0002_admissions_portal.sql`.
 
-Set these variables in the Cloudflare Pages/Workers build environment; only the Supabase URL and publishable anon key may be public:
+## After enrolment
 
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+1. Staff add the **academic year** and **courses** under Academics, then **classes** under Classes: one course, for one group, in one semester.
+2. They choose the lecturers, add the students of the group with one button, and plan lessons. A clash of room, lecturer or students is refused.
+3. The **lecturer** takes attendance and enters marks. The weights of the tests make 100 percent.
+4. Results move: with the lecturer ──submit──> with the registrar ──publish──> visible to students. The registrar can return them with a note. Marks are locked while they are submitted or published, and every changed mark is kept in the record.
+5. **School fees** are added per programme and year, then charged to the students with one button. Students pay in parts, online or at the bursary. A wrong bursary entry can be cancelled with a reason.
 
-Set the following as Supabase Edge Function secrets, never in the browser or `NEXT_PUBLIC_`:
+**Students who joined before the website:** the Registrar adds them under Students, "Add an existing student", with the matricule they already have. Classes, marks and fees work at once. The student creates an account with the same email address, and the record is then theirs.
 
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `SUPABASE_ANON_KEY`
-- `RESEND_API_KEY`
-- `MAIL_FROM`
-- `PORTAL_SITE_URL`
-- `PAYMENT_WEBHOOK_SECRET`
-- `PAYMENT_PROVIDER_CREATE_URL`
-- `PAYMENT_PROVIDER_VERIFY_URL`
-- `PAYMENT_PROVIDER_API_KEY` (when required by the configured provider)
+**School calendars:** a calendar is a rhythm of the school, such as Regular (August to May) or Summer (June to September). Staff add as many as they need under Academics and name them freely. Each calendar has its own academic years, and one of them can be current. Every student follows one calendar, which decides the classes, semesters and fees they get. Applicants choose one when more than one is open to them.
 
-The credentials, email sender and payment provider were not supplied. The portal is not production-ready until real Supabase project values, SMTP, approved pledge wording, medical form template, provider credentials and registrar/admin users are configured.
+**Course registration:** under Academics, each semester has registration dates and the least and most credits a student may take. Students choose under Register. The system refuses too many or too few credits, two courses at the same time, and the same course twice. The office approves or returns each list under Registration; a semester can also approve by itself. While registration is open, students can send changes, which is how adding and dropping works.
 
-## Supabase setup
+**Letters and transcripts:** an administrator adds the wording and the people who sign under Settings. The office issues a letter on the application page and a transcript on the student page. Each keeps a fixed copy and a code that anyone can check at `/verify`. Reopening an admission cancels its letter.
 
-1. Create a Supabase project in `eu-west-3`.
-2. Link it with `supabase link --project-ref <project-ref>`.
-3. Apply schema: `supabase db push`; seed development/test data: `supabase db reset` (never reset production).
-4. Configure Auth email SMTP using the institution's Resend or Postmark account. Enable email confirmation and configure the allowed redirect URL ending in `/apply/dashboard`.
-5. Configure Auth rate limits and CAPTCHA in the Supabase dashboard. The static client cannot implement a trusted IP-based rate limiter; rely on Supabase Auth's server controls and Edge Function limits.
-6. Set the Edge Function secrets above and deploy each function with `supabase functions deploy <function-name>`. Functions are `upload-document`, `document-access`, `send-referee-invites`, `referee-response`, `create-payment`, `payment-webhook`, `send-submission-confirmation`, and `resend-verification`.
-7. Assign initial staff roles through a trusted SQL editor/administrative process, never through account metadata. Set `portal_settings.matricule_regex` if the default format needs adjustment.
-8. Configure custom SMTP sender/domain, delivery monitoring, backups and private Storage bucket retention before launch.
+**The public website:** staff edit Leadership, Faculty, News, calendar events and the library under Website. Photos are public, so ask the person first.
 
-## Migrations and data
+**A new academic year:** under Students, "Move a year group up" moves one programme and year together. Clear the box of anyone who repeats.
 
-- `supabase/migrations/202611110001_initial_portal.sql`: RLS-first tables, matricule counter and signup trigger, protected-field guards, step-completion/submission RPCs, quote RPCs, audit helpers, and private storage bucket policies.
-- `supabase/seed.sql`: campuses, example editable programme/fee rows, and only the seven requested KJV verses. No non-Scripture quotes are seeded.
-- `src/domain/step-schemas.ts` validates interactive forms in the browser; `complete_application_step` independently validates completion on Postgres. Static hosting does not provide a shared Next server runtime, so the SQL constraints/RPC are the authoritative completion checks.
-- Documents are accepted only through `upload-document`, which checks size, MIME and magic bytes. Storage direct writes are denied to applicants. `scan_status=PENDING` is a stub until a malware scanner is integrated.
+The student uses the same email and password as for the application. After enrolment, signing in opens the student account.
 
-## Admin and operations
+These rules are in `database/migrations/0003_student_management.sql` and `0004_existing_students.sql`. Calendars, registration, letters and website pages are in `0005_calendars_and_registration.sql` and `0006_documents_and_website.sql`.
 
-Create REGISTRAR/ADMIN profiles via a trusted Supabase admin process. Privileged mutation must call audited SECURITY DEFINER RPCs or authenticated Edge Functions. CSV imports must be pre-reviewed; never approve user-provided quotes without source and rights review. Search matricules using both `applications.matricule` and `matricule_history.old_value`.
+## How a request travels
+
+```
+Page ──> /api/data ──(the person's own token)──> Neon Data API ──> access rules decide which rows
+Page ──> /api/documents, /api/payments, /api/referee ──> our server checks, then uses its own keys
+```
+
+- **The browser never gets a key.** It has only a session cookie that belongs to this site.
+- **The database decides.** Row level security limits what each person reads; important changes go through functions that check the role.
+- **A payment counts only after Fapshi itself confirms the exact amount** (`src/lib/server/payments.ts`).
+- **A recommendation that has arrived is never deleted**, even if the applicant edits the referees.
+- **Emails are queued in the same step as the change that causes them** (`email_outbox`), then sent and retried. Staff see undelivered ones under System.
+- **Files are not virus-scanned.** No scanner is connected, so staff see a reminder.
+
+## Who can do what
+
+| Role | Can |
+|---|---|
+| Applicant | See and fill in their own application |
+| Student | See their own timetable, attendance, results and fees, and pay |
+| Lecturer | Take attendance and enter marks, only for their own classes |
+| Finance | See the lists of applicants and students, and manage every fee |
+| Registrar | Review, decide and enrol; plan classes, timetable and exams; publish results |
+| Administrator | All of that, plus the pledge, publishing verses and staff access |
+
+## Set it up
+
+Work on the Neon branch **portal-dev** first. `npm run db:migrate` adds whatever is missing there.
+
+1. Run `npm run setup`. It creates `.env.local` and lists what is missing. `.env.example` says where to find each value.
+2. Run `npm run db:migrate`. It brings the database up to date and is safe to repeat. Afterwards choose **Refresh schema cache** in Neon Console > Data API, or the website cannot see new tables.
+3. Run `npm run dev`, open `/apply/login` and create your own account.
+4. Run `npm run make-admin -- you@example.com`, then open `/admin`.
+5. Under **Settings**: add the approved pledge, check every fee and document, hide any campus you do not use, and open the intake. **Nobody can submit until the pledge is there.**
+
+`/api/status` and the **System** page show which services are switched on.
+
+## Go live
+
+1. Choose the live Neon branch. Turn on Auth, the Data API (public schema), Storage with a private bucket, and email confirmation by code.
+2. Under Neon Auth, add the live address as a trusted domain and connect your own email sender. The shared one is for testing.
+3. In Vercel, add every setting for that branch, then deploy.
+4. With the live `DATABASE_URL` in `.env.local`, run `npm run db:migrate`, then refresh the schema cache.
+5. In Fapshi, set the webhook to `https://<your-site>/api/payments/webhook`. Keys that start with `FAK_TEST_` use Fapshi’s test service.
 
 ## Tests
 
-Run `npm test` for the portal integration tests. They are skipped unless all of `CBTS_TEST_SUPABASE_URL`, `CBTS_TEST_SERVICE_ROLE_KEY` and `CBTS_TEST_ANON_KEY` point to an isolated test project. For a non-local project, explicitly set `CBTS_ALLOW_REMOTE_TESTS=1`; the tests create and delete test accounts and must never target production. Apply and validate migrations against a disposable local Supabase instance before deployment.
+`npm test` runs the real database files on an in-memory PostgreSQL. It checks the workflow, the access rules and the site, and needs no account.
 
-Manual checklist:
+## Before opening to applicants
 
-- Sign up, verify email, sign in, reset password, and resend verification no faster than once per 60 seconds.
-- Throttle the network, edit a step, verify blur/20-second draft save, then resume after refresh.
-- Submit an invalid step and verify server completion fails; complete valid data and verify it becomes COMPLETE.
-- Upload valid PDF/JPG/PNG; reject a renamed `.exe`, oversized file, and forged MIME; verify private signed URL expiry and replacement/delete while DRAFT.
-- Replay the payment webhook and verify it cannot double-mark or double-charge a payment.
-- As staff, edit a matricule; confirm the old number resolves via matricule history.
-- Run 50 concurrent signup/application creations and confirm unique matricules.
-- Sign in five times; quotes are approved KJV only, no repeats in the last 20 logins, and refreshing the dashboard does not change the current login quote.
-- Verify applicant A cannot read applicant B's rows or change a protected application column.
-- Check `/apply/login` Lighthouse mobile performance target ≥90; fix deployment/font/edge configuration if not met.
-- Check 360px, 768px and 1280px in light and dark themes; keyboard-only focus, drawer trap/Escape, tabs, modal, validation focus, and print output.
+- [ ] Pledge wording approved and added
+- [ ] Admission letter wording approved, and the people who sign added
+- [ ] Credit limits and registration dates set for each semester
+- [ ] Programmes, campuses, fees, documents and referees confirmed
+- [ ] Exam rule chosen: before or after submission
+- [ ] Privacy notice approved, including how long records are kept
+- [ ] Codes and emails arrive in Gmail and Yahoo, not in spam
+- [ ] A real payment, a failed payment and a refund tested with Fapshi
+- [ ] Protected computers for staff who open files, or a virus scanner
+- [ ] Database backups turned on and one restore tested
 
-## Assumptions and open questions
+## Decisions for the seminary
 
-- Cloudflare static export was explicitly retained; Next middleware/route handlers/cookie server sessions are therefore unavailable.
-- `/apply` and `Apply Now` use the configured `/apply` URL.
-- No production Supabase, SMTP, payment provider, virus scanner, medical form or approved pledge text was supplied.
-- The seed fee values are examples for the listed program levels; confirm them before use.
-- Define eligibility, required document matrix, institutionally approved country calling-code list, policy retention period, privacy-notice text, and staff account bootstrap process.
+The system works without these answers. This is what it does until then.
+
+| Question | Until it is answered |
+|---|---|
+| What are the grade letters, points and pass mark? | Marks out of 100, without letters. Add the scale under Academics. |
+| Who approves results? | The lecturer submits; any registrar or administrator publishes. |
+| Do poor attendance or unpaid fees block exams or results? | Nothing is blocked. Both are shown. |
+| When a course is repeated, which mark counts? | Both count in the average. |
+| Are fees the same on every campus? | Fees depend on programme and year, not on campus. |
+| What happens with overpayments and refunds? | Extra money counts as credit. Refunds are made outside the system. |
+| When do students move up a year? | The registrar decides, and moves a whole group with one button. |
+
+## Not built yet
+
+Borrowing and returning library books, students paying a fee for a transcript, and importing many existing students from a spreadsheet.

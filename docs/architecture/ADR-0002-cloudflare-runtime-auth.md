@@ -1,5 +1,6 @@
 # ADR-0002: Revalidate Cloudflare runtime and authentication choices
 
+> Replaced by [ADR-0003](ADR-0003-vercel-and-neon.md).
 - Status: Proposed for proof-of-concept; no production deployment approved
 - Date: 2026-12-30
 - Supersedes: The OpenNext-first wording in ADR-0001 where it describes the default Cloudflare path

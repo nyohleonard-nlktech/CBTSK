@@ -1,5 +1,6 @@
 # ADR-0001: Hosting and application runtime transition
 
+> Replaced by [ADR-0003](ADR-0003-vercel-and-neon.md).
 - Status: Proposed; production deployment decision not yet approved
 - Date: 2026-12-30
 - Scope: CBTSK single-institution website and admissions portal
